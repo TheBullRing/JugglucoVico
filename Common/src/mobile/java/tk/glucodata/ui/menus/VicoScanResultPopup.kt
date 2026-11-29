@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -35,12 +36,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Resultado de un escaneo NFC listo para mostrar. [token] distingue escaneos consecutivos. */
+/**
+ * Resultado de un escaneo NFC listo para mostrar. [token] distingue escaneos consecutivos.
+ * Si [isError] es true, [value] es el título del error y [unit] el detalle (puede ir vacío).
+ */
 data class VicoScanResult(
     val value: String,
     val unit: String,
     val sensorId: String,
     val token: Long,
+    val isError: Boolean = false,
 )
 
 object VicoScanResultState {
@@ -51,6 +56,13 @@ object VicoScanResultState {
     @JvmStatic
     fun show(value: String, unit: String, sensorId: String?) {
         _result.value = VicoScanResult(value, unit, sensorId.orEmpty(), System.nanoTime())
+    }
+
+    /** Error de escaneo NFC (el canvas GL no dibuja en el path Vico). */
+    @JvmStatic
+    fun showError(title: String, message: String?, sensorId: String?) {
+        _result.value = VicoScanResult(
+            title, message.orEmpty(), sensorId.orEmpty(), System.nanoTime(), isError = true)
     }
 
     @JvmStatic
@@ -82,17 +94,36 @@ fun VicoScanResultPopup() {
                 modifier            = Modifier.padding(horizontal = 32.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    text       = current.value,
-                    fontSize   = 64.sp,
-                    fontWeight = FontWeight.Bold,
-                    color      = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text  = current.unit,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (current.isError) {
+                    Text(
+                        text      = current.value,
+                        style     = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color     = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (current.unit.isNotEmpty()) {
+                        Text(
+                            text      = current.unit,
+                            style     = MaterialTheme.typography.bodyLarge,
+                            color     = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            modifier  = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                } else {
+                    Text(
+                        text       = current.value,
+                        fontSize   = 64.sp,
+                        fontWeight = FontWeight.Bold,
+                        color      = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text  = current.unit,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (current.sensorId.isNotEmpty()) {
                     Text(
                         text     = current.sensorId,

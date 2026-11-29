@@ -174,6 +174,8 @@ class NativeGraphDataRepository private constructor() : GraphDataRepository {
 
             // 1. NFC history (up to 8 h back)
             readPackedEntries(sensorPtr, sensorIndex, 0, Natives::historyfromSensorptr, merged)
+            // 1b. NFC scans (the value read by the user's last scans, not stored in history/polls)
+            readPackedEntries(sensorPtr, sensorIndex, 0, Natives::scanfromSensorptr, merged)
             // 2. BLE stream polls (most recent readings, override history on same ts)
             readPackedEntries(sensorPtr, sensorIndex, 0, Natives::streamfromSensorptr, merged)
 

@@ -492,6 +492,36 @@ extern "C" JNIEXPORT jlong JNICALL   fromjava(historyfromSensorptr)(JNIEnv *env,
         }
     return ((jlong)end)<<48;
     }
+// Returns NFC scan entries (the scans[] array, i.e. what a user scan produced) using the
+// same packed-long protocol as streamfromSensorptr:
+//   bits  0-31  → Unix time in seconds
+//   bits 32-47  → glucose value in mg/dL (calibrated if available)
+//   bits 48-63  → next pos to pass on the following call
+// When no more entries exist at or after pos, bits 0-31 are 0.
+extern "C" JNIEXPORT jlong JNICALL   fromjava(scanfromSensorptr)(JNIEnv *env, jclass cl,jlong sensorptr,int pos) {
+    if(!sensorptr)
+        return 0LL;
+    const auto *sens=reinterpret_cast<const SensorGlucoseData*>(sensorptr);
+    const ScanData *start=sens->beginscans();
+    const int len=sens->scancount();
+    auto cali=make_calibrator<ScanData>(sens);
+    for(int i=(pos<0?0:pos);i<len;i++) {
+        const ScanData *item=start+i;
+        if(!item->valid(0))
+            continue;
+        long mgdL;
+        if(double calibrated=cali.calibrateONEtest(*item);!isnan(calibrated)) {
+            mgdL=(long)round(calibrated);
+            }
+        else
+            mgdL=item->getmgdL();
+        if(mgdL<=0)
+            continue;
+        return ((jlong)item->gettime())|(((jlong)mgdL)<<32)|(((jlong)(i+1))<<48);
+        }
+    return ((jlong)len)<<48;
+    }
+
 void    sendstreaming(SensorGlucoseData *hist) {
     setstreaming(hist);
     backup->wakebackup(wakeall);

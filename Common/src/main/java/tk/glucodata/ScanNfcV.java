@@ -396,6 +396,8 @@ static public synchronized void scan(GlucoseCurve curve,Tag tag) {
     if(value==0) {
         curve.render.badscan = ret;
         failure(vibrator);
+        if(ret!=0&&Applic.useVicoChart())
+            showVicoError(main,ret,curve.render.sensorid);
         }
             }
     curve.requestRender();
@@ -410,6 +412,35 @@ static public synchronized void scan(GlucoseCurve curve,Tag tag) {
         if(askpermission)
             main.finepermission();
         });
+    }
+
+/** Vico path: the GL canvas never draws, so show the scan error (same texts as C++ badscanMessage) as a popup. */
+static private void showVicoError(MainActivity act,int kind,String sensorid) {
+    final int scerror=kind&0xff;
+    String title,message="";
+    switch(scerror) {
+        case 0xFF: return; // scan still in progress
+        case 0xF8: title=act.getString(R.string.vico_scanerr_libre3_zero_id); message=act.getString(R.string.vico_scanerr_libre3_zero_id_msg); break;
+        case 0xF9: title=act.getString(R.string.vico_scanerr_libre3_title); message=act.getString(R.string.vico_scanerr_needs_android8); break;
+        case 0xFA: title=act.getString(R.string.vico_scanerr_libre3_scan_error); message=act.getString(R.string.vico_scanerr_try_again); break;
+        case 0xFB: title=act.getString(R.string.vico_scanerr_libre3_wrong_id); message=act.getString(R.string.vico_scanerr_libre3_wrong_id_msg); break;
+        case 0xFD: title=act.getString(R.string.vico_scanerr_unknown_nfc); message=act.getString(R.string.vico_scanerr_try_again); break;
+        case 0xFE: title=act.getString(R.string.vico_scanerr_libre3_title); message=act.getString(R.string.vico_scanerr_no_libre3_msg); break;
+        case 1: title=act.getString(R.string.vico_scanerr_installation); break;
+        case 2: title=act.getString(R.string.vico_scanerr_data_processing); message=act.getString(R.string.vico_scanerr_try_again); break;
+        case 3: title=act.getString(R.string.vico_scanerr_activating); break;
+        case 4: title=act.getString(R.string.vico_scanerr_ended); break;
+        case 5: title=act.getString(R.string.vico_scanerr_ready_in); message=act.getString(R.string.vico_scanerr_minutes,kind>>8); break;
+        case 6: title=act.getString(R.string.vico_scanerr_sensor_373); message=act.getString(R.string.vico_scanerr_try_again_later); break;
+        case 7: title=act.getString(R.string.vico_scanerr_new_sensor); message=act.getString(R.string.vico_scanerr_scan_again); break;
+        case 10: title=act.getString(R.string.vico_scanerr_library); message=act.getString(R.string.vico_scanerr_library_msg); break;
+        case 13: title=act.getString(R.string.vico_scanerr_replace_365); message=act.getString(R.string.vico_scanerr_replace_msg); break;
+        case 14: title=act.getString(R.string.vico_scanerr_replace_368); message=act.getString(R.string.vico_scanerr_replace_msg); break;
+        case 16: title=act.getString(R.string.vico_scanerr_scan_error); message=act.getString(R.string.vico_scanerr_try_again); break;
+        default: title=act.getString(R.string.vico_scanerr_generic_title,scerror); message=act.getString(R.string.vico_scanerr_try_again); break;
+        }
+    final String t=title,m=message;
+    Applic.RunOnUiThread(() -> MainActivity.showVicoScanError(act,t,m,sensorid));
     }
 
 static private void newsensor(MainActivity act,String text,String name) {

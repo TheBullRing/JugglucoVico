@@ -1,17 +1,26 @@
 /*
- * Fase 8 — Menús Compose nativos para el path Vico.
+ * Fase 8 â€” MenÃºs Compose nativos para el path Vico.
  *
- * VicoExtraMenus: diálogos adicionales del path Vico.
+ * VicoExtraMenus: diÃ¡logos adicionales del path Vico.
  *
- *  • VicoNightscoutFollowerDialog  — M12b, Seguidor Nightscout
- *  • VicoLibreViewDialog           — M12c, LibreView
- *  • VicoCalibrationDialog         — M3,   Calibración
- *  • VicoStatsDialog               — M5,   Estadísticas
- *  • VicoAlarmsDialog              — M11,  Alarmas
+ *  â€¢ VicoNightscoutFollowerDialog  â€” M12b, Seguidor Nightscout
+ *  â€¢ VicoLibreViewDialog           â€” M12c, LibreView
+ *  â€¢ VicoCalibrationDialog         â€” M3,   CalibraciÃ³n
+ *  â€¢ VicoStatsDialog               â€” M5,   EstadÃ­sticas
+ *  â€¢ VicoAlarmsDialog              â€” M11,  Alarmas
  */
 package tk.glucodata.ui.menus
 
+import android.content.Intent
+import androidx.compose.runtime.DisposableEffect
+import android.media.RingtoneManager
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.core.content.IntentCompat
+import tk.glucodata.Notify
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,12 +62,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import tk.glucodata.Natives
 
-// ─────────────────────────────────────────────────────────────────────────────
-// M12b — Seguidor Nightscout (servidor Xdrip local)
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// M12b â€” Seguidor Nightscout (servidor Xdrip local)
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 /**
- * Diálogo "Seguidor Nightscout" — réplica de [tk.glucodata.Nightscout.show()].
+ * DiÃ¡logo "Seguidor Nightscout" â€” rÃ©plica de [tk.glucodata.Nightscout.show()].
  * Gestiona el servidor Xdrip local (SSL port, interval, api secret).
  */
 @Composable
@@ -180,9 +189,9 @@ fun VicoNightscoutFollowerDialog(onDismiss: () -> Unit) {
                             val intervalNum = interval.trim().toIntOrNull()
                             when {
                                 portNum == null || portNum < 1024 || portNum > 65535 ->
-                                    Toast.makeText(context, "Puerto SSL no válido (1024–65535)", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Puerto SSL no vÃ¡lido (1024â€“65535)", Toast.LENGTH_SHORT).show()
                                 intervalNum == null ->
-                                    Toast.makeText(context, "Intervalo no válido", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Intervalo no vÃ¡lido", Toast.LENGTH_SHORT).show()
                                 else -> {
                                     val cur = Natives.getApiSecret() ?: ""
                                     if (apiSecret != cur) Natives.setApiSecret(apiSecret)
@@ -215,12 +224,12 @@ private fun FollowerSwitchRow(
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// M12c — LibreView
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// M12c â€” LibreView
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 /**
- * Diálogo LibreView — réplica de [tk.glucodata.Libreview] config.
+ * DiÃ¡logo LibreView â€” rÃ©plica de [tk.glucodata.Libreview] config.
  */
 @Composable
 fun VicoLibreViewDialog(onDismiss: () -> Unit) {
@@ -257,7 +266,7 @@ fun VicoLibreViewDialog(onDismiss: () -> Unit) {
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Correo electrónico") },
+                    label = { Text("Correo electrÃ³nico") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth(),
@@ -268,7 +277,7 @@ fun VicoLibreViewDialog(onDismiss: () -> Unit) {
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Contraseña") },
+                    label = { Text("ContraseÃ±a") },
                     singleLine = true,
                     visualTransformation = if (passVisible) VisualTransformation.None
                                           else PasswordVisualTransformation(),
@@ -322,12 +331,12 @@ fun VicoLibreViewDialog(onDismiss: () -> Unit) {
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// M3 — Calibración
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// M3 â€” CalibraciÃ³n
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 /**
- * Diálogo de calibración — réplica de [tk.glucodata.settings.Calibration.show()].
+ * DiÃ¡logo de calibraciÃ³n â€” rÃ©plica de [tk.glucodata.settings.Calibration.show()].
  */
 @Composable
 fun VicoCalibrationDialog(onDismiss: () -> Unit) {
@@ -357,7 +366,7 @@ fun VicoCalibrationDialog(onDismiss: () -> Unit) {
                     .verticalScroll(rememberScrollState()),
             ) {
                 Text(
-                    text = "Calibración",
+                    text = "CalibraciÃ³n",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 12.dp),
@@ -427,12 +436,12 @@ private fun CalibSwitchRow(
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// M5 — Estadísticas
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// M5 â€” EstadÃ­sticas
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 /**
- * Diálogo de estadísticas — réplica de [tk.glucodata.Stats].
+ * DiÃ¡logo de estadÃ­sticas â€” rÃ©plica de [tk.glucodata.Stats].
  */
 @Composable
 fun VicoStatsDialog(onDismiss: () -> Unit) {
@@ -450,7 +459,7 @@ fun VicoStatsDialog(onDismiss: () -> Unit) {
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
-                    "Estadísticas",
+                    "EstadÃ­sticas",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 12.dp),
@@ -459,7 +468,7 @@ fun VicoStatsDialog(onDismiss: () -> Unit) {
                 OutlinedTextField(
                     value = days,
                     onValueChange = { days = it },
-                    label = { Text("Días") },
+                    label = { Text("DÃ­as") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
@@ -496,19 +505,19 @@ fun VicoStatsDialog(onDismiss: () -> Unit) {
                                 onDismiss()
                             }
                         },
-                    ) { Text("Ver estadísticas", fontWeight = FontWeight.Bold) }
+                    ) { Text("Ver estadÃ­sticas", fontWeight = FontWeight.Bold) }
                 }
             }
         }
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// M11 — Alarmas
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// M11 â€” Alarmas
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 /**
- * Diálogo de alarmas — réplica de los campos que expone [Natives.setalarms]
+ * DiÃ¡logo de alarmas â€” rÃ©plica de los campos que expone [Natives.setalarms]
  * y [Natives.setAdvancedAlarms].
  */
 @Composable
@@ -528,6 +537,74 @@ fun VicoAlarmsDialog(onDismiss: () -> Unit) {
     var vHighVal   by remember { mutableFloatStateOf(Natives.alarmveryhigh()) }
     var hasVLow    by remember { mutableStateOf(Natives.hasalarmverylow()) }
     var vLowVal    by remember { mutableFloatStateOf(Natives.alarmverylow()) }
+
+    // Tonos por alarma. Kinds nativos: 0=baja, 1=alta, 2=valor, 4=pÃ©rdida, 5=muy baja, 6=muy alta.
+    val context       = LocalContext.current
+    val ringKinds     = remember { intArrayOf(0, 1, 2, 4, 5, 6) }
+    val ringUris      = remember {
+        mutableStateMapOf<Int, String>().apply {
+            ringKinds.forEach { put(it, runCatching { Natives.readring(it) }.getOrNull() ?: "") }
+        }
+    }
+    val ringChanged   = remember { mutableSetOf<Int>() }
+    var pendingKind   by remember { mutableIntStateOf(-1) }
+
+    val ringLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val kind = pendingKind
+        pendingKind = -1
+        if (kind >= 0 && result.resultCode == android.app.Activity.RESULT_OK) {
+            val picked = result.data?.let {
+                IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+            }
+            if (picked != null) {
+                ringUris[kind] = picked.toString()
+                ringChanged.add(kind)
+            }
+        }
+    }
+
+    fun ringTitle(kind: Int): String {
+        val uri = ringUris[kind].orEmpty()
+        if (uri.isEmpty()) return "Predeterminado"
+        return try { Notify.mkrings(uri, kind)?.getTitle(context) ?: uri } catch (_: Throwable) { "Desconocido" }
+    }
+
+    fun pickRing(kind: Int) {
+        try {
+            val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
+                ringUris[kind]?.takeIf { it.isNotEmpty() }?.let {
+                    putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(it))
+                }
+            }
+            pendingKind = kind
+            ringLauncher.launch(intent)
+        } catch (_: Throwable) {
+            pendingKind = -1
+            Toast.makeText(context, "No se encontrÃ³ selector de tonos", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun resetRing(kind: Int) {
+        ringUris[kind] = ""
+        ringChanged.add(kind)
+    }
+
+    fun playRing(kind: Int) {
+        try {
+            val ring = Notify.mkrings(ringUris[kind].orEmpty(), kind) ?: return
+            val dur  = Natives.readalarmduration(kind).takeIf { it > 0 } ?: 5
+            Notify.playring(ring, dur, true, false, false, Natives.getalarmdisturb(kind), kind)
+        } catch (_: Throwable) {
+            Toast.makeText(context, "No se puede reproducir el tono", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    DisposableEffect(Unit) { onDispose { Notify.stopalarm() } }
 
     val hiRange = if (unit == 1) 4f..20f  else 72f..360f
     val loRange = if (unit == 1) 2f..12f  else 36f..216f
@@ -560,15 +637,21 @@ fun VicoAlarmsDialog(onDismiss: () -> Unit) {
                 if (alarmsOn) {
                     Divider(thickness = 0.5.dp, modifier = Modifier.padding(vertical = 6.dp))
                     AlarmSliderSection("Glucosa alta",     unitLabel, hasHigh,  highVal,  hiRange, { hasHigh  = it }) { highVal  = it }
+                    if (hasHigh) AlarmRingtoneRow(ringTitle(1), { playRing(1) }, { pickRing(1) }) { resetRing(1) }
                     Divider(thickness = 0.5.dp, modifier = Modifier.padding(vertical = 4.dp))
                     AlarmSliderSection("Glucosa baja",     unitLabel, hasLow,   lowVal,   loRange, { hasLow   = it }) { lowVal   = it }
+                    if (hasLow) AlarmRingtoneRow(ringTitle(0), { playRing(0) }, { pickRing(0) }) { resetRing(0) }
                     Divider(thickness = 0.5.dp, modifier = Modifier.padding(vertical = 4.dp))
                     AlarmSliderSection("Glucosa muy alta", unitLabel, hasVHigh, vHighVal, hiRange, { hasVHigh = it }) { vHighVal = it }
+                    if (hasVHigh) AlarmRingtoneRow(ringTitle(6), { playRing(6) }, { pickRing(6) }) { resetRing(6) }
                     Divider(thickness = 0.5.dp, modifier = Modifier.padding(vertical = 4.dp))
                     AlarmSliderSection("Glucosa muy baja", unitLabel, hasVLow,  vLowVal,  loRange, { hasVLow  = it }) { vLowVal  = it }
+                    if (hasVLow) AlarmRingtoneRow(ringTitle(5), { playRing(5) }, { pickRing(5) }) { resetRing(5) }
                     Divider(thickness = 0.5.dp, modifier = Modifier.padding(vertical = 4.dp))
-                    AlarmMasterRow("Alarma por pérdida de señal", hasLoss)  { hasLoss  = it }
+                    AlarmMasterRow("Alarma por pÃ©rdida de seÃ±al", hasLoss)  { hasLoss  = it }
+                    if (hasLoss) AlarmRingtoneRow(ringTitle(4), { playRing(4) }, { pickRing(4) }) { resetRing(4) }
                     AlarmMasterRow("Alarma al recibir valor",     hasValue) { hasValue = it }
+                    if (hasValue) AlarmRingtoneRow(ringTitle(2), { playRing(2) }, { pickRing(2) }) { resetRing(2) }
                 }
 
                 Spacer(Modifier.height(8.dp))
@@ -585,6 +668,17 @@ fun VicoAlarmsDialog(onDismiss: () -> Unit) {
                                 vLowVal, vHighVal, hasVLow, hasVHigh,
                                 false, false, 0f, 0f,
                             )
+                            ringChanged.forEach { kind ->
+                                val ok = try {
+                                    Natives.writering(
+                                        kind, ringUris[kind].orEmpty(),
+                                        Natives.alarmhassound(kind),
+                                        Natives.alarmhasflash(kind),
+                                        Natives.alarmhasvibration(kind),
+                                    )
+                                } catch (_: Throwable) { false }
+                                if (!ok) Toast.makeText(context, "No se pudo guardar el tono", Toast.LENGTH_SHORT).show()
+                            }
                             onDismiss()
                         },
                     ) { Text("Guardar", fontWeight = FontWeight.Bold) }
@@ -593,6 +687,26 @@ fun VicoAlarmsDialog(onDismiss: () -> Unit) {
         }
     }
 }
+
+@Composable
+private fun AlarmRingtoneRow(title: String, onPlay: () -> Unit, onPick: () -> Unit, onDefault: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 52.dp),
+    ) {
+        Text(
+            "Tono: $title",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+        )
+        TextButton(onClick = onPlay) { Text("Probar") }
+        TextButton(onClick = onPick) { Text("Cambiar") }
+        TextButton(onClick = onDefault) { Text("Defecto") }
+    }
+}
+
+
 
 @Composable
 private fun AlarmMasterRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {

@@ -832,6 +832,8 @@ public static native boolean getnightscoutV3( );
 public static native long streamfromSensorptr(long sensorptr,int pos);
 /** Same packed-long protocol as streamfromSensorptr but reads NFC history entries. */
 public static native long historyfromSensorptr(long sensorptr,int pos);
+/** Same packed-long protocol as streamfromSensorptr but reads NFC scan entries (scans[]). */
+public static native long scanfromSensorptr(long sensorptr,int pos);
 public static native int healthConnectfromSensorptr(long sensorptr);
 public static native void healthConnectWritten(long sensorptr,int pos);
 public static native void sethealthConnect(boolean val);

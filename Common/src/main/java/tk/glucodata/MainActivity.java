@@ -2645,6 +2645,16 @@ public static void showVicoScanResult(MainActivity act, String value, String sen
     tk.glucodata.ui.menus.VicoScanResultState.show(
             value, Applic.unit == 1 ? "mmol/L" : "mg/dL", sensorid);
 }
+/**
+ * NFC scan error popup (Vico path only). The GL canvas never draws in the Vico path, so the
+ * C++ badscanMessage() error screen is invisible; ScanNfcV.scan() calls this instead.
+ */
+public static void showVicoScanError(MainActivity act, String title, String message, String sensorid) {
+    if (act == null || title == null || title.isEmpty()) return;
+    tk.glucodata.ui.menus.VicoScanResultState.showError(title, message, sensorid);
+}
+
+
 
 public boolean canForceMenuLandscape(Configuration config) {
     final boolean largeScreen=testPortrait || config.smallestScreenWidthDp >= 600;

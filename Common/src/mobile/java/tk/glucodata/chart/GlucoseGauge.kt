@@ -12,9 +12,14 @@
  *   • Aguja: triángulo apunta al borde interior del arco; base queda fuera del texto.
  *
  * Geometría del arco (sistema Android: 0=derecha, sentido horario):
- *   ARC_START = 150°  → extremo inferior izquierdo (valor 0)
- *   ARC_END   = 390°  → extremo inferior derecho   (valor 300)
+ *   ARC_START = 150°  → extremo inferior izquierdo (valor mínimo)
+ *   ARC_END   = 390°  → extremo inferior derecho   (valor máximo)
  *   Tope del arco: 270° → cy – R
+ *
+ * Escala NO lineal (mapeo por tramos): cada zona ocupa un ángulo fijo, sea cual sea su anchura
+ * en mg/dL, y los límites de zona son los umbrales de alarma del usuario:
+ *   muy baja 30° (rojo) · baja 35° (naranja) · en rango 110° (verde) · alta 35° (naranja) · muy alta 30° (rojo)
+ * Con el rango 70–180 la zona verde queda centrada en el tope del arco: 125 mg/dL = aguja vertical.
  */
 package tk.glucodata.chart
 
@@ -47,13 +52,13 @@ import kotlin.math.sin
 private const val ARC_START_ANGLE        = 150f
 private const val ARC_SWEEP              = 240f
 private const val GAUGE_MIN_MGDL         = 0f
-private const val GAUGE_MAX_MGDL         = 300f
+private const val GAUGE_MAX_MGDL         = 400f
 
 // Grosor del arco: 0.13 → arco visible pero compacto (sin saturar de marcas).
 private const val ARC_THICKNESS_FRACTION = 0.13f
 
-// Anchura angular mínima por banda coloreada (evita que rojo1 y naranja1 desaparezcan).
-private const val MIN_BAND_DEG = 8f
+// Ángulo fijo de cada zona: muy baja, baja, en rango, alta, muy alta (suman ARC_SWEEP).
+private val ZONE_SWEEPS = floatArrayOf(30f, 35f, 110f, 35f, 30f)
 
 private const val DEFAULT_VERY_LOW    = 55f
 private const val DEFAULT_TARGET_LOW  = 70f
@@ -68,6 +73,41 @@ private val GAUGE_COLOR_NEEDLE   = Color(0xFF1A1A2E)
 
 private fun toDisplayUnit(mgdl: Float, unit: GlucoseUnit): Float =
     if (unit == GlucoseUnit.MMOL) mgdl / 18.0f else mgdl
+
+/** Bordes de zona en mg/dL: [min, veryLow, targetLow, targetHigh, veryHigh, max]. Estrictamente crecientes. */
+private fun gaugeBorders(settings: ChartSettings): FloatArray {
+    val b = floatArrayOf(
+        GAUGE_MIN_MGDL,
+        if (settings.veryLow    > 0f) settings.veryLow    else DEFAULT_VERY_LOW,
+        if (settings.targetLow  > 0f) settings.targetLow  else DEFAULT_TARGET_LOW,
+        if (settings.targetHigh > 0f) settings.targetHigh else DEFAULT_TARGET_HIGH,
+        if (settings.veryHigh   > 0f) settings.veryHigh   else DEFAULT_VERY_HIGH,
+        GAUGE_MAX_MGDL,
+    )
+    for (i in 0 until b.size - 1) {
+        if (b[i] >= b[i + 1]) {
+            // Umbrales incoherentes → valores clínicos por defecto.
+            return floatArrayOf(
+                GAUGE_MIN_MGDL, DEFAULT_VERY_LOW, DEFAULT_TARGET_LOW,
+                DEFAULT_TARGET_HIGH, DEFAULT_VERY_HIGH, GAUGE_MAX_MGDL,
+            )
+        }
+    }
+    return b
+}
+
+/** Ángulo Android (grados) para [mgdl]: lineal dentro de cada zona, ángulo fijo por zona. */
+private fun gaugeAngle(mgdl: Float, borders: FloatArray): Float {
+    val v = mgdl.coerceIn(borders.first(), borders.last())
+    var angle = ARC_START_ANGLE
+    for (i in ZONE_SWEEPS.indices) {
+        if (v <= borders[i + 1] || i == ZONE_SWEEPS.lastIndex) {
+            return angle + (v - borders[i]) / (borders[i + 1] - borders[i]) * ZONE_SWEEPS[i]
+        }
+        angle += ZONE_SWEEPS[i]
+    }
+    return angle
+}
 
 /**
  * Indicador de arco semicircular compacto.
@@ -93,11 +133,8 @@ fun GlucoseGauge(
     ageColor:     Color,
     modifier:     Modifier = Modifier,
 ) {
-    val targetAngle = if (currentMgdL == null) ARC_START_ANGLE else {
-        val range    = GAUGE_MAX_MGDL - GAUGE_MIN_MGDL
-        val fraction = (currentMgdL.coerceIn(GAUGE_MIN_MGDL, GAUGE_MAX_MGDL) - GAUGE_MIN_MGDL) / range
-        ARC_START_ANGLE + fraction * ARC_SWEEP
-    }
+    val borders = gaugeBorders(settings)
+    val targetAngle = if (currentMgdL == null) ARC_START_ANGLE else gaugeAngle(currentMgdL, borders)
     val animatedAngle = remember { Animatable(ARC_START_ANGLE) }
     LaunchedEffect(targetAngle) {
         animatedAngle.animateTo(targetAngle, animationSpec = tween(durationMillis = 800))
@@ -135,47 +172,23 @@ fun GlucoseGauge(
             val cx = w / 2f
             val cy = padTop + radius
 
-            // ── Umbrales con fallback clínico ───────────────────────────────────
-            val vl = (if (settings.veryLow    > 0f) settings.veryLow    else DEFAULT_VERY_LOW).coerceIn(GAUGE_MIN_MGDL, GAUGE_MAX_MGDL)
-            val tl = (if (settings.targetLow  > 0f) settings.targetLow  else DEFAULT_TARGET_LOW).coerceIn(GAUGE_MIN_MGDL, GAUGE_MAX_MGDL)
-            val th = (if (settings.targetHigh > 0f) settings.targetHigh else DEFAULT_TARGET_HIGH).coerceIn(GAUGE_MIN_MGDL, GAUGE_MAX_MGDL)
-            val vh = (if (settings.veryHigh   > 0f) settings.veryHigh   else DEFAULT_VERY_HIGH).coerceIn(GAUGE_MIN_MGDL, GAUGE_MAX_MGDL)
-
-            fun mgdlToAngle(mgdl: Float): Float {
-                val fraction = (mgdl.coerceIn(GAUGE_MIN_MGDL, GAUGE_MAX_MGDL) - GAUGE_MIN_MGDL) /
-                        (GAUGE_MAX_MGDL - GAUGE_MIN_MGDL)
-                return ARC_START_ANGLE + fraction * ARC_SWEEP
-            }
+            // ── Zonas de ángulo fijo; los límites en mg/dL son los umbrales de alarma ──
+            val tl = borders[2]
+            val th = borders[3]
             fun deg2rad(deg: Float) = Math.toRadians(deg.toDouble())
 
-            val aMin = mgdlToAngle(GAUGE_MIN_MGDL)
-            val aVl  = mgdlToAngle(vl)
-            val aTl  = mgdlToAngle(tl)
-            val aTh  = mgdlToAngle(th)
-            val aVh  = mgdlToAngle(vh)
-            val aMax = mgdlToAngle(GAUGE_MAX_MGDL)
+            val aTl = gaugeAngle(tl, borders)
+            val aTh = gaugeAngle(th, borders)
 
-            // ── Anchura mínima de banda ─────────────────────────────────────────
-            val rawSweeps = floatArrayOf(
-                aVl - aMin, aTl - aVl, aTh - aTl, aVh - aTh, aMax - aVh,
-            )
-            var greenBorrow = 0f
-            for (i in rawSweeps.indices) {
-                if (i != 2 && rawSweeps[i] < MIN_BAND_DEG) {
-                    greenBorrow += MIN_BAND_DEG - rawSweeps[i]
-                    rawSweeps[i] = MIN_BAND_DEG
-                }
-            }
-            rawSweeps[2] = maxOf(rawSweeps[2] - greenBorrow, MIN_BAND_DEG)
-
+            val rawSweeps = ZONE_SWEEPS
             val startAngles = floatArrayOf(
-                aMin,
-                aMin + rawSweeps[0],
-                aMin + rawSweeps[0] + rawSweeps[1],
-                aMin + rawSweeps[0] + rawSweeps[1] + rawSweeps[2],
-                aMin + rawSweeps[0] + rawSweeps[1] + rawSweeps[2] + rawSweeps[3],
+                ARC_START_ANGLE,
+                ARC_START_ANGLE + rawSweeps[0],
+                ARC_START_ANGLE + rawSweeps[0] + rawSweeps[1],
+                ARC_START_ANGLE + rawSweeps[0] + rawSweeps[1] + rawSweeps[2],
+                ARC_START_ANGLE + rawSweeps[0] + rawSweeps[1] + rawSweeps[2] + rawSweeps[3],
             )
-            val divAngles = floatArrayOf(aVl, aTl, aTh, aVh)
+            val divAngles = floatArrayOf(startAngles[1], startAngles[2], startAngles[3], startAngles[4])
 
             // ── 1. Arco de fondo ────────────────────────────────────────────────
             drawGaugeArc(cx, cy, radius, stroke, ARC_START_ANGLE, ARC_SWEEP, GAUGE_COLOR_TRACK)

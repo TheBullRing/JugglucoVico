@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vico_scanerr_generic_title">Error de escaneo (%1$d)</string>
+    <string name="vico_scanerr_scan_error">Error de escaneo</string>
+    <string name="vico_scanerr_try_again">Inténtalo de nuevo</string>
+    <string name="vico_scanerr_try_again_later">Inténtalo de nuevo más tarde</string>
+    <string name="vico_scanerr_installation">Error de instalación</string>
+    <string name="vico_scanerr_data_processing">Error al procesar los datos</string>
+    <string name="vico_scanerr_activating">Activando sensor</string>
+    <string name="vico_scanerr_ended">El sensor ha finalizado definitivamente</string>
+    <string name="vico_scanerr_ready_in">Sensor listo en</string>
+    <string name="vico_scanerr_minutes">%1$d minutos</string>
+    <string name="vico_scanerr_sensor_373">Error del sensor (373)</string>
+    <string name="vico_scanerr_new_sensor">Nuevo sensor inicializado</string>
+    <string name="vico_scanerr_scan_again">Escanea de nuevo para usarlo</string>
+    <string name="vico_scanerr_library">Error de inicialización de la biblioteca</string>
+    <string name="vico_scanerr_library_msg">¿Faltan bibliotecas compartidas?</string>
+    <string name="vico_scanerr_replace_365">Sustituir sensor (365)</string>
+    <string name="vico_scanerr_replace_368">Sustituir sensor (368)</string>
+    <string name="vico_scanerr_replace_msg">Tu sensor no funciona. Retíralo y coloca uno nuevo.</string>
+    <string name="vico_scanerr_libre3_title">Sensor FreeStyle Libre 3</string>
+    <string name="vico_scanerr_libre3_scan_error">FreeStyle Libre 3, error de escaneo</string>
+    <string name="vico_scanerr_libre3_zero_id">¿Error, ID de cuenta cero?</string>
+    <string name="vico_scanerr_libre3_zero_id_msg">Usa Menú izquierdo->Ajustes->Intercambio de datos->Libreview->\"Get Account ID\" para establecer un ID de cuenta distinto de cero.</string>
+    <string name="vico_scanerr_libre3_wrong_id">¿Error, ID de cuenta incorrecto?</string>
+    <string name="vico_scanerr_libre3_wrong_id_msg">Debe ser el mismo que se usó al activar el sensor. Para obtenerlo de LibreView, ve a Menú izquierdo->Ajustes->Intercambio de datos->LibreView->\"Get Account ID\"</string>
+    <string name="vico_scanerr_unknown_nfc">Error de escaneo NFC no reconocido</string>
+    <string name="vico_scanerr_no_libre3_msg">Descarga la versión correcta desde https://www.juggluco.nl/download.html</string>
+    <string name="vico_scanerr_needs_android8">Requiere como mínimo Android 8</string>
+</resources>
