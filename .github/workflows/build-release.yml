@@ -79,7 +79,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.gradle-ci
-          key: gradle-${{ runner.os }}-${{ hashFiles('Juggluco/**/*.gradle', 'Juggluco/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('Juggluco/build.gradle', 'Juggluco/settings.gradle', 'Juggluco/Common/build.gradle', 'Juggluco/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
       - name: Build APK in container
