@@ -1,0 +1,129 @@
+name: Build and Release
+
+# On every push to `primary`: build the APK inside the juggluco-build-env
+# container and publish it as a GitHub Release.
+on:
+  push:
+    branches: [primary]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "*.png"
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Gradle variant (assemble<VARIANT>)"
+        default: MobileLibre3SiDexNogoogleRelease
+
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VARIANT: ${{ inputs.variant || 'MobileLibre3SiDexNogoogleRelease' }}
+  IMAGE: ghcr.io/thebullring/juggluco-build-env:latest
+
+jobs:
+  build:
+    name: Build APK and publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    permissions:
+      contents: write   # create tag + release
+      packages: read    # pull the image from GHCR
+
+    steps:
+      - name: Checkout JugglucoVico
+        uses: actions/checkout@v4
+        with:
+          path: Juggluco
+          submodules: recursive
+
+      - name: Checkout juggluco-build-env
+        uses: actions/checkout@v4
+        with:
+          repository: TheBullRing/juggluco-build-env
+          path: juggluco-build-env
+
+      # Pull the published image; if that is not possible (package not shared
+      # with this repo yet, first run, ...) build it from the Dockerfile.
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Get build image
+        run: |
+          if docker pull "$IMAGE"; then
+            docker tag "$IMAGE" juggluco-build-env:ci
+          else
+            echo "::warning::Could not pull $IMAGE - building it from the Dockerfile"
+            docker build -t juggluco-build-env:ci juggluco-build-env
+          fi
+
+      # jniLibs is gitignored in the repo; the container entrypoint normally
+      # injects it, but CI bypasses the entrypoint, so do the same here.
+      - name: Inject jniLibs
+        run: |
+          tmp=$(mktemp -d)
+          unzip -q juggluco-build-env/jniLibs.zip -d "$tmp"
+          if   [ -d "$tmp/Common/src/main/jniLibs" ]; then cp -r "$tmp/Common/src/main/jniLibs" Juggluco/Common/src/main/
+          elif [ -d "$tmp/jniLibs" ];                 then cp -r "$tmp/jniLibs" Juggluco/Common/src/main/
+          else echo "::error::jniLibs not found in jniLibs.zip"; exit 1; fi
+          chmod +x Juggluco/gradlew
+
+      - name: Restore Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle-ci
+          key: gradle-${{ runner.os }}-${{ hashFiles('Juggluco/**/*.gradle', 'Juggluco/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Build APK in container
+        run: |
+          mkdir -p ci-artifacts ~/.gradle-ci
+          docker run --rm \
+            -e ANDROID_HOME=/opt/android-sdk \
+            -e ANDROID_SDK_ROOT=/opt/android-sdk \
+            -e GRADLE_USER_HOME=/home/juggluco/.gradle \
+            -e WORKSPACE=/workspace/Juggluco \
+            -e ARTIFACTS_DIR=/tmp/artifacts \
+            -v "$GITHUB_WORKSPACE/Juggluco:/workspace/Juggluco" \
+            -v "$GITHUB_WORKSPACE/juggluco-build-env:/workspace/juggluco-build-env" \
+            -v "$GITHUB_WORKSPACE/ci-artifacts:/tmp/artifacts" \
+            -v "$HOME/.gradle-ci:/home/juggluco/.gradle" \
+            --entrypoint /bin/bash \
+            juggluco-build-env:ci \
+            -c "
+              set -e
+              printf 'sdk.dir=/opt/android-sdk\n' > /workspace/Juggluco/local.properties
+              git config --global --add safe.directory '*'
+              bash /workspace/juggluco-build-env/scripts/build.sh $VARIANT
+            "
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.run_number }}
+          path: ci-artifacts/build.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(grep -oP "versionName\s+'\K[^']+" Juggluco/Common/build.gradle | head -1)
+          TAG="v${VERSION}-build.${{ github.run_number }}"
+          shopt -s nullglob
+          apks=(ci-artifacts/*.apk)
+          [ ${#apks[@]} -gt 0 ] || { echo "::error::No APK produced"; exit 1; }
+          gh release create "$TAG" "${apks[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "JugglucoVico $VERSION (build ${{ github.run_number }})" \
+            --generate-notes
