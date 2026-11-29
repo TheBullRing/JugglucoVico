@@ -1,5 +1,46 @@
-![value](valuemmolL.png)
-# Juggluco
+# Juggluco Portrait
+
+A fork of [Juggluco](https://github.com/j-kaltes/Juggluco) that adds a modern **portrait-mode UI** built with **Jetpack Compose** and **Vico 3.x charts**, running side by side with the original landscape OpenGL/NanoVG renderer.
+
+Juggluco is an open-source Android app that receives glucose values over Bluetooth from Libre 2/2+/3/3+, Sibionics GS1Sb, Dexcom G7/ONE+, Accu-Chek SmartGuide, CareSens Air and Aidex X sensors. This fork keeps all of that functionality and changes only how the app looks and is operated on a phone.
+
+<p align="center">
+  <img src="docs/screenshots/portrait-dashboard.png" alt="Portrait dashboard: glucose gauge, chart and time-in-range tiles" width="320">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/landscape-chart.png" alt="Landscape 24-hour glucose chart" width="520">
+</p>
+
+## What this fork adds
+
+- **Portrait support.** The original app only worked in landscape. The new UI has a portrait layout with a glucose gauge (current value, change and trend arrow), the glucose curve, and time-in-range tiles (TIR, high, low, GMI, CV%, short-term prediction).
+- **Compose/Vico chart.** The glucose curve is a Compose chart with range-coloured segments, target-range band, long-press value marker and day navigation. Colours for in-range, warning and critical values can be changed from Settings → Display → Colors.
+- **Switch UIs at runtime.** Settings has a toggle between the new Compose/Vico UI (default) and the original NanoVG UI. Both are kept fully working and use the same preferences, so switching does not reset your settings. Orientation can be set to free, landscape or reverse landscape.
+- **Compose menus.** The menus and dialogs of the original UI are being re-implemented in Compose, using the same native settings and `SharedPreferences` keys. Covered so far include settings, alarms (with scheduled alarm profiles), reminders, calibration, statistics, sensor and Bluetooth devices, Nightscout, LibreView, backup and export, floating glucose, theme and language, IOB, meals, numbers/labels and logging.
+
+## What this fork does not change
+
+The native C++ core (sensor protocols, alarms, database, networking) and the original NanoVG renderer and menus are kept as they are; the Compose UI is an addition, not a replacement. WearOS still uses the original renderer; a Compose version for WearOS is planned but not started.
+
+Progress, phases and design rules are tracked in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+
+## Building this fork
+
+Follow the build instructions below, then, for a debug phone build:
+
+```
+./gradlew assembleMobileLibre3SiDexNogoogleDebug
+```
+
+The APK is written to `Common/build/outputs/apk/`. The debug build uses the application id `tk.glucodata.debug`, so it installs next to the original Juggluco.
+
+## License and credits
+
+Juggluco is written by Jaap Korthals Altes and released under the GNU GPL v3; this fork keeps the same license. All sensor support and the native core come from the upstream project: https://github.com/j-kaltes/Juggluco
+
+---
+
+# About Juggluco (upstream README)
+
 Libre 2/2+/3/3+, Sibionics GS1, Dexcom G7/1+, Accu-Chek, CareSensAir, Aidex X
 
 The motivation to write Juggluco was the need to use the sensor glucose values for something more than knowing my current glucose level or getting a global view the success of my glucose control.
