@@ -65,9 +65,9 @@ private const val DEFAULT_TARGET_LOW  = 70f
 private const val DEFAULT_TARGET_HIGH = 180f
 private const val DEFAULT_VERY_HIGH   = 250f
 
-private val GAUGE_COLOR_CRITICAL = Color(0xFFE74C3C)
-private val GAUGE_COLOR_WARNING  = Color(0xFFF39C12)
-private val GAUGE_COLOR_OK       = Color(0xFF2ECC71)
+private val GAUGE_COLOR_CRITICAL get() = VicoPalette.critical
+private val GAUGE_COLOR_WARNING  get() = VicoPalette.warning
+private val GAUGE_COLOR_OK       get() = VicoPalette.inRange
 private val GAUGE_COLOR_TRACK    = Color(0x558E8E93)
 private val GAUGE_COLOR_NEEDLE   = Color(0xFF1A1A2E)
 

@@ -130,8 +130,11 @@ fun GlucoseChartScreen(
     val entries  by viewModel.glucoseEntries.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
-    // Ventana de 8 horas — igual que el original JCurve.hpp: duration = 8*60*60
-    val windowMsState  = remember { mutableFloatStateOf(8L * 3_600_000L.toFloat()) }
+    // Ventana por defecto según orientación: portrait 8 h (igual que el original
+    // JCurve.hpp: duration = 8*60*60), landscape 24 h. Cada orientación conserva su
+    // propio zoom; el extremo derecho (windowEnd) se comparte entre ambas.
+    val portraitWindowMsState  = remember { mutableFloatStateOf(8L * 3_600_000L.toFloat()) }
+    val landscapeWindowMsState = remember { mutableFloatStateOf(24L * 3_600_000L.toFloat()) }
     val windowEndState = remember { mutableLongStateOf(0L) }
 
     // Inicializar windowEnd la primera vez que llegan datos reales.
@@ -142,7 +145,8 @@ fun GlucoseChartScreen(
     }
 
     val windowEndMs by windowEndState
-    val windowMs    by windowMsState
+    val portraitWindowMs  by portraitWindowMsState
+    val landscapeWindowMs by landscapeWindowMsState
 
     var menuVisible by remember { mutableStateOf(false) }
 
@@ -168,9 +172,9 @@ fun GlucoseChartScreen(
                                 entries        = entries,
                                 settings       = settings,
                                 windowEndMs    = windowEndMs,
-                                windowMs       = windowMs,
+                                windowMs       = landscapeWindowMs,
                                 windowEndState = windowEndState,
-                                windowMsState  = windowMsState,
+                                windowMsState  = landscapeWindowMsState,
                                 onMenuClick    = { menuVisible = true },
                             )
                         } else {
@@ -178,9 +182,9 @@ fun GlucoseChartScreen(
                                 entries        = entries,
                                 settings       = settings,
                                 windowEndMs    = windowEndMs,
-                                windowMs       = windowMs,
+                                windowMs       = portraitWindowMs,
                                 windowEndState = windowEndState,
-                                windowMsState  = windowMsState,
+                                windowMsState  = portraitWindowMsState,
                                 onMenuClick    = { menuVisible = true },
                             )
                         }
@@ -325,11 +329,11 @@ private fun rememberCurrentGlucoseData(
 
     val glucoseColor = when {
         latestDisplay == null              -> MaterialTheme.colorScheme.onSurfaceVariant
-        latestDisplay < settings.veryLow   -> Color(0xFFE74C3C)
-        latestDisplay < settings.targetLow -> Color(0xFFF39C12)
-        latestDisplay > settings.veryHigh  -> Color(0xFFE74C3C)
-        latestDisplay > settings.targetHigh-> Color(0xFFF39C12)
-        else                               -> Color(0xFF2ECC71)
+        latestDisplay < settings.veryLow   -> VicoPalette.critical
+        latestDisplay < settings.targetLow -> VicoPalette.warning
+        latestDisplay > settings.veryHigh  -> VicoPalette.critical
+        latestDisplay > settings.targetHigh-> VicoPalette.warning
+        else                               -> VicoPalette.inRange
     }
 
     val sensorRate: Float? = try {
@@ -358,7 +362,7 @@ private fun rememberCurrentGlucoseData(
         }
     }
     val trendColor = when (trendLabel) {
-        "Subiendo" -> Color(0xFFF39C12)
+        "Subiendo" -> VicoPalette.warning
         "Bajando"  -> Color(0xFF1E88E5)
         else       -> Color(0xFF8E8E93)
     }
@@ -375,8 +379,8 @@ private fun rememberCurrentGlucoseData(
     val ageColor = if (latest == null) Color(0xFF8E8E93) else {
         val ageMin = ((now - latest.timestampMs) / 60_000L).toInt()
         when {
-            ageMin > 15 -> Color(0xFFE74C3C)
-            ageMin > 7  -> Color(0xFFF39C12)
+            ageMin > 15 -> VicoPalette.critical
+            ageMin > 7  -> VicoPalette.warning
             else        -> Color(0xFF8E8E93)
         }
     }
@@ -391,8 +395,8 @@ private fun rememberCurrentGlucoseData(
         latest != null && previous != null -> {
             val d = toDisplayUnit(latest.valueMgdL, settings.unit) - toDisplayUnit(previous.valueMgdL, settings.unit)
             when {
-                kotlin.math.abs(d) > if (settings.unit == GlucoseUnit.MMOL) 1.1f else 20f -> Color(0xFFE74C3C)
-                kotlin.math.abs(d) > if (settings.unit == GlucoseUnit.MMOL) 0.6f else 10f -> Color(0xFFF39C12)
+                kotlin.math.abs(d) > if (settings.unit == GlucoseUnit.MMOL) 1.1f else 20f -> VicoPalette.critical
+                kotlin.math.abs(d) > if (settings.unit == GlucoseUnit.MMOL) 0.6f else 10f -> VicoPalette.warning
                 else -> Color(0xFF8E8E93)
             }
         }
@@ -726,11 +730,11 @@ private fun StatsPanel(
     //   > veryHigh             → rojo  (muy alto)
     val glucoseColor = when {
         latestDisplay == null                 -> MaterialTheme.colorScheme.onSurfaceVariant
-        latestDisplay < settings.veryLow      -> Color(0xFFE74C3C)
-        latestDisplay < settings.targetLow    -> Color(0xFFF39C12)
-        latestDisplay > settings.veryHigh     -> Color(0xFFE74C3C)
-        latestDisplay > settings.targetHigh   -> Color(0xFFF39C12)
-        else                                  -> Color(0xFF2ECC71)
+        latestDisplay < settings.veryLow      -> VicoPalette.critical
+        latestDisplay < settings.targetLow    -> VicoPalette.warning
+        latestDisplay > settings.veryHigh     -> VicoPalette.critical
+        latestDisplay > settings.targetHigh   -> VicoPalette.warning
+        else                                  -> VicoPalette.inRange
     }
 
     // ── Tasa de cambio nativa del sensor (TR) ────────────────────────────────
@@ -767,7 +771,7 @@ private fun StatsPanel(
         }
     }
     val trendColor = when (trendLabel) {
-        "Subiendo" -> Color(0xFFF39C12)
+        "Subiendo" -> VicoPalette.warning
         "Bajando"  -> Color(0xFF1E88E5)
         else       -> Color(0xFF8E8E93)
     }
@@ -796,8 +800,8 @@ private fun StatsPanel(
         latest != null && previous != null -> {
             val d = toDisplayUnit(latest.valueMgdL, settings.unit) - toDisplayUnit(previous.valueMgdL, settings.unit)
             when {
-                kotlin.math.abs(d) > if (settings.unit == GlucoseUnit.MMOL) 1.1f else 20f -> Color(0xFFE74C3C)
-                kotlin.math.abs(d) > if (settings.unit == GlucoseUnit.MMOL) 0.6f else 10f -> Color(0xFFF39C12)
+                kotlin.math.abs(d) > if (settings.unit == GlucoseUnit.MMOL) 1.1f else 20f -> VicoPalette.critical
+                kotlin.math.abs(d) > if (settings.unit == GlucoseUnit.MMOL) 0.6f else 10f -> VicoPalette.warning
                 else -> Color(0xFF8E8E93)
             }
         }
@@ -816,8 +820,8 @@ private fun StatsPanel(
     val ageColor = if (latest == null) Color(0xFF8E8E93) else {
         val ageMin = ((now - latest.timestampMs) / 60_000L).toInt()
         when {
-            ageMin > 15 -> Color(0xFFE74C3C)   // sin datos > 15min: rojo
-            ageMin > 7  -> Color(0xFFF39C12)   // datos algo antiguos: naranja
+            ageMin > 15 -> VicoPalette.critical   // sin datos > 15min: rojo
+            ageMin > 7  -> VicoPalette.warning   // datos algo antiguos: naranja
             else        -> Color(0xFF8E8E93)   // reciente: gris neutro
         }
     }
@@ -850,9 +854,9 @@ private fun StatsPanel(
     val gmiStr   = gmiVal?.let { "%.1f%%".format(it) }
     val gmiColor = when {
         gmiVal == null     -> Color(0xFF8E8E93)
-        gmiVal < 7.0f      -> Color(0xFF2ECC71)   // ✅ Control óptimo
-        gmiVal <= 7.5f     -> Color(0xFFF39C12)   // ⚠️ Aceptable / precaución
-        else               -> Color(0xFFE74C3C)   // ❌ Elevado fuera de meta
+        gmiVal < 7.0f      -> VicoPalette.inRange   // ✅ Control óptimo
+        gmiVal <= 7.5f     -> VicoPalette.warning   // ⚠️ Aceptable / precaución
+        else               -> VicoPalette.critical   // ❌ Elevado fuera de meta
     }
     // Días que faltan para alcanzar los 14 necesarios (para el tooltip educativo)
     val daysUntilGmi = if (gmiDataSufficient) 0 else (14f - allEntriesSpanDays).coerceAtLeast(0f).let { kotlin.math.ceil(it.toDouble()).toInt() }
@@ -862,7 +866,7 @@ private fun StatsPanel(
             val meanMgdl = recent.map { it.valueMgdL }.average().toFloat()
             val sd = kotlin.math.sqrt(recent.map { (it.valueMgdL - meanMgdl) * (it.valueMgdL - meanMgdl) }.average()).toFloat()
             val cv = if (meanMgdl > 0f) (sd / meanMgdl) * 100f else 0f
-            when { cv > 36f -> Color(0xFFE74C3C); cv > 28f -> Color(0xFFF39C12); else -> Color(0xFF2ECC71) }
+            when { cv > 36f -> VicoPalette.critical; cv > 28f -> VicoPalette.warning; else -> VicoPalette.inRange }
         }
         else -> Color(0xFF8E8E93)
     }
@@ -906,11 +910,11 @@ private fun StatsPanel(
     val predColor2 = predSlope?.let { slope ->
         val pred = toDisplayUnit((latest!!.valueMgdL + slope * 20f).coerceIn(20f, 400f), settings.unit)
         when {
-            pred < settings.veryLow    -> Color(0xFFE74C3C)
-            pred < settings.targetLow  -> Color(0xFFF39C12)
-            pred > settings.veryHigh   -> Color(0xFFE74C3C)
-            pred > settings.targetHigh -> Color(0xFFF39C12)
-            else                       -> Color(0xFF2ECC71)
+            pred < settings.veryLow    -> VicoPalette.critical
+            pred < settings.targetLow  -> VicoPalette.warning
+            pred > settings.veryHigh   -> VicoPalette.critical
+            pred > settings.targetHigh -> VicoPalette.warning
+            else                       -> VicoPalette.inRange
         }
     } ?: Color(0xFF8E8E93)
 
@@ -970,13 +974,13 @@ private fun StatsPanel(
             // ── Grid 2×2 de chips — caben perfectamente en 210dp ─────────────────
             // Fila 1: TIR + Alto
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TirChipCompact(value = "$tirPct%",  label = "TIR",  color = Color(0xFF2ECC71), modifier = Modifier.weight(1f))
-                TirChipCompact(value = "$highPct%", label = "Alto", color = Color(0xFFF39C12), modifier = Modifier.weight(1f))
+                TirChipCompact(value = "$tirPct%",  label = "TIR",  color = VicoPalette.inRange, modifier = Modifier.weight(1f))
+                TirChipCompact(value = "$highPct%", label = "Alto", color = VicoPalette.warning, modifier = Modifier.weight(1f))
             }
             Spacer(Modifier.height(4.dp))
             // Fila 2: Bajo + GMI
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TirChipCompact(value = "$lowPct%", label = "Bajo", color = Color(0xFFE74C3C), modifier = Modifier.weight(1f))
+                TirChipCompact(value = "$lowPct%", label = "Bajo", color = VicoPalette.critical, modifier = Modifier.weight(1f))
                 if (gmiStr != null)
                     TirChipCompact(value = gmiStr, label = "GMI", color = gmiColor, modifier = Modifier.weight(1f))
                 else
@@ -1075,9 +1079,9 @@ private fun StatsPanel(
                 modifier              = Modifier.fillMaxWidth().padding(horizontal = 0.dp, vertical = chipRowPadV),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TirChip(value = "$tirPct%", label = "TIR",           color = Color(0xFF2ECC71), modifier = Modifier.weight(1f))
-                TirChip(value = "$highPct%",label = "Alto $highLabel",color = Color(0xFFF39C12), modifier = Modifier.weight(1f))
-                TirChip(value = "$lowPct%", label = "Bajo $lowLabel", color = Color(0xFFE74C3C), modifier = Modifier.weight(1f))
+                TirChip(value = "$tirPct%", label = "TIR",           color = VicoPalette.inRange, modifier = Modifier.weight(1f))
+                TirChip(value = "$highPct%",label = "Alto $highLabel",color = VicoPalette.warning, modifier = Modifier.weight(1f))
+                TirChip(value = "$lowPct%", label = "Bajo $lowLabel", color = VicoPalette.critical, modifier = Modifier.weight(1f))
             }
 
             // Fila 3: GMI + CV% + Predicción en la misma fila cuando chipsOnly

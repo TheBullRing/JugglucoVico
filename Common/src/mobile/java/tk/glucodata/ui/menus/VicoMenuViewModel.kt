@@ -63,6 +63,27 @@ sealed class VicoMenuState {
     /** M11 — Configuración de alarmas. */
     object Alarms : VicoMenuState()
 
+    /** Ajustes > Recordatorios (setNumAlarm del NanoVG). */
+    object Reminders : VicoMenuState()
+
+    /** Ajustes > Etiquetas numéricas (LabelsClass del NanoVG). */
+    object Labels : VicoMenuState()
+
+    /** Ajustes > Pantalla (displaysettings del NanoVG). */
+    object Display : VicoMenuState()
+
+    /** Ajustes > Glucosa flotante > configuración (FloatingConfig del NanoVG). */
+    object Floating : VicoMenuState()
+
+    /** Ajustes > Registro (LogConfig del NanoVG; solo con BuildConfig.doLog). */
+    object Logging : VicoMenuState()
+
+    /** Pantalla > Tema (SelectTheme del NanoVG). */
+    object Theme : VicoMenuState()
+
+    /** Pantalla > Colores (SetColors del NanoVG; aquí edita VicoPalette). */
+    object Colors : VicoMenuState()
+
     /** M7 — Entrada manual de glucosa / etiquetas. */
     object NumberEntry : VicoMenuState()
 

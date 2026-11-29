@@ -18,6 +18,7 @@ package tk.glucodata.ui.menus
 import android.media.AudioAttributes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -41,96 +42,88 @@ import java.util.Calendar
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Diálogo de gestión de insulina activa (IOB).
+ * Insulina activa (IOB) — réplica de `IOB.mkview()` + `InsulinTypeHolder.settype()`.
  *
- * Muestra la lista de tipos de insulina con sus dosis actuales
- * (Natives.getLabels / getInsulinType / setInsulinType) y el toggle IOB.
+ * Una fila por etiqueta numérica con su tipo de insulina; al pulsarla se elige el tipo
+ * (0 = no, 1..7 = tipos de insulina). Activar IOB solo es posible si `Natives.setIOB` lo acepta;
+ * si no, se muestra la ayuda, igual que en NanoVG.
  */
 @Composable
 fun VicoIobDialog(onDismiss: () -> Unit) {
-    val labels = remember { Natives.getLabels() ?: emptyList<String>() }
-    // Los tipos de insulina van de 0 a labels.size-2 (último ítem reservado)
-    val typeCount = (labels.size - 1).coerceAtLeast(0)
-    var iobEnabled by remember { mutableStateOf(Natives.getIOB()) }
+    val context = LocalContext.current
+    val labels: List<String> = remember { Natives.getLabels() ?: emptyList() }
+    val typeNames = remember {
+        listOf(
+            tk.glucodata.R.string.not, tk.glucodata.R.string.humaninsulin, tk.glucodata.R.string.aspart,
+            tk.glucodata.R.string.lispro, tk.glucodata.R.string.glulisine, tk.glucodata.R.string.fiasp,
+            tk.glucodata.R.string.urli, tk.glucodata.R.string.afrezza,
+        ).map { context.getString(it) }
+    }
+    var iobEnabled  by remember { mutableStateOf(Natives.getIOB()) }
+    var typeVersion by remember { mutableIntStateOf(0) }   // fuerza releer los tipos al cerrar el selector
+    var editing     by remember { mutableIntStateOf(-1) }
+    var showHelp    by remember { mutableStateOf(false) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = { Text("IOB — Insulina activa", fontWeight = FontWeight.SemiBold) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(0.92f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                // Toggle IOB
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        "Activar IOB",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = iobEnabled,
-                        onCheckedChange = { checked ->
-                            if (Natives.setIOB(checked)) {
-                                iobEnabled = checked
-                            }
-                        },
-                    )
-                }
-                HorizontalDivider()
-                // Lista de tipos de insulina en grid 3 columnas
-                if (typeCount > 0) {
-                    Text(
-                        "Tipos de insulina",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    val rows = (typeCount + 2) / 3
-                    repeat(rows) { row ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            for (col in 0..2) {
-                                val idx = row * 3 + col
-                                if (idx < typeCount) {
-                                    val labelName = labels.getOrElse(idx) { "" }
-                                    var typeVal by remember(idx) {
-                                        mutableStateOf(Natives.getInsulinType(idx).toString())
-                                    }
-                                    OutlinedTextField(
-                                        value = typeVal,
-                                        onValueChange = { v ->
-                                            typeVal = v
-                                            v.toIntOrNull()?.let { Natives.setInsulinType(idx, it) }
-                                        },
-                                        label = { Text(labelName, maxLines = 1) },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                } else {
-                                    Spacer(Modifier.weight(1f))
-                                }
-                            }
-                        }
-                    }
+    AppearancePanel(
+        title = "IOB — Insulina activa",
+        onDismiss = onDismiss,
+        buttons = {
+            TextButton(onClick = { showHelp = true }) { Text("Ayuda") }
+            TextButton(onClick = onDismiss) { Text("Cerrar", fontWeight = FontWeight.Bold) }
+        },
+    ) {
+        AppearanceCheck("Activar IOB", iobEnabled) { checked ->
+            if (Natives.setIOB(checked)) {
+                iobEnabled = checked
+            } else {
+                iobEnabled = false
+                showHelp = true
+            }
+        }
+
+        val typeCount = (labels.size - 1).coerceAtLeast(0)   // la última etiqueta está reservada
+        if (typeCount > 0) {
+            AppearanceLabel("Tipo de insulina por etiqueta")
+            @Suppress("UNUSED_EXPRESSION") typeVersion
+            for (idx in 0 until typeCount) {
+                val type = Natives.getInsulinType(idx)
+                OutlinedButton(onClick = { editing = idx }, modifier = Modifier.fillMaxWidth()) {
+                    VicoFitText(labels[idx] + if (type != 0) ": ${typeNames.getOrElse(type) { type.toString() }}" else "")
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Aceptar") }
-        },
-    )
-}
+        }
+    }
 
+    if (editing >= 0) {
+        val idx = editing
+        var selected by remember(idx) { mutableIntStateOf(Natives.getInsulinType(idx)) }
+        AppearancePanel(
+            title = labels.getOrElse(idx) { "" },
+            onDismiss = { editing = -1; typeVersion++ },
+            buttons = {
+                TextButton(onClick = { editing = -1; typeVersion++ }) {
+                    Text("Aceptar", fontWeight = FontWeight.Bold)
+                }
+            },
+        ) {
+            typeNames.forEachIndexed { i, name ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { selected = i; Natives.setInsulinType(idx, i) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = selected == i, onClick = { selected = i; Natives.setInsulinType(idx, i) })
+                    Text(name, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+
+    if (showHelp) {
+        VicoHtmlHelpDialog("IOB", context.getString(tk.glucodata.R.string.IOBhelp)) { showHelp = false }
+    }
+}
 // ─────────────────────────────────────────────────────────────────────────────
 // VicoTalkDialog — Configuración de TTS
 // Réplica Compose de Talker.config()

@@ -17,11 +17,13 @@
  *   7. Calibración                 — navega a VicoMenuState.Calibration
  *   8. Notificación de glucosa     — Natives.getshowalways() / Notify.glucosestatus()
  *   9. Intercambiar datos          — navega a VicoMenuState.DataExchange
- *  10. Recordatorios               — (pendiente M11)
+ *  10. Recordatorios               — navega a VicoMenuState.Reminders
  *  11. Alarmas                     — navega a VicoMenuState.Alarms
- *  12. Etiquetas numéricas         — (pendiente)
+ *  12. Etiquetas numéricas         — navega a VicoMenuState.Labels
  *  13. Escaneo de Google           — Natives.getGoogleScan() / Natives.setGoogleScan()
- *  14. Pantalla / Display          — (pendiente displaysettings)
+ *  14. Pantalla / Display          — navega a VicoMenuState.Display (rangos, tema, colores, idioma)
+ *  14a. Configurar glucosa flotante — navega a VicoMenuState.Floating
+ *  14b. Registro                   — navega a VicoMenuState.Logging (solo con BuildConfig.doLog)
  *  15. Usar nuevo gráfico (Vico)   — toggle Applic.setUseVicoChart() + recreate
  *  16. Ayuda / About / Intro       — botones de información
  *  17. Cerrar                      — dismiss
@@ -46,6 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -105,6 +108,8 @@ fun VicoSettingsScreen(
     val hasnfc = tk.glucodata.MainActivity.hasnfc
     val cameraKey = remember { if (!tk.glucodata.Applic.isWearable) Natives.camerakey() else 0 }
     var cameraKeyEnabled by remember { mutableStateOf(cameraKey == 1) }
+    var helpDialog        by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val advancedHelp      = remember { runCatching { Natives.advanced() }.getOrNull() }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -229,6 +234,9 @@ fun VicoSettingsScreen(
                         }
                     },
                 )
+                SettingNavButton("Configurar glucosa flotante") {
+                    onNavigateTo?.invoke(VicoMenuState.Floating)
+                }
 
                 // ── 8. Notificación de glucosa ──────────────────────────────
                 SettingCheckRow(
@@ -254,52 +262,52 @@ fun VicoSettingsScreen(
 
                 // ── Botones de navegación ───────────────────────────────────
                 SettingSectionLabel("Configuración avanzada")
-                Row(
-                    modifier            = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                // Un botón por fila a todo el ancho: en rejilla de 2 columnas textos como
+                // "Intercambiar datos" o "Recordatorios" saltaban a dos líneas.
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     // 7. Calibración
-                    OutlinedButton(
-                        onClick  = { onNavigateTo?.invoke(VicoMenuState.Calibration) },
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Calibración") }
-
+                    SettingNavButton("Calibración") { onNavigateTo?.invoke(VicoMenuState.Calibration) }
                     // 9. Intercambiar datos
-                    OutlinedButton(
-                        onClick  = { onNavigateTo?.invoke(VicoMenuState.DataExchange) },
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Intercambiar datos") }
-                }
-                Row(
-                    modifier            = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                    SettingNavButton("Intercambiar datos") { onNavigateTo?.invoke(VicoMenuState.DataExchange) }
                     // 11. Alarmas
-                    OutlinedButton(
-                        onClick  = { onNavigateTo?.invoke(VicoMenuState.Alarms) },
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Alarmas") }
+                    SettingNavButton("Alarmas") { onNavigateTo?.invoke(VicoMenuState.Alarms) }
+                    // 10. Recordatorios
+                    SettingNavButton("Recordatorios") { onNavigateTo?.invoke(VicoMenuState.Reminders) }
+                    // 12. Etiquetas numéricas
+                    SettingNavButton("Etiquetas numéricas") { onNavigateTo?.invoke(VicoMenuState.Labels) }
+                    // 14. Pantalla
+                    SettingNavButton("Pantalla") { onNavigateTo?.invoke(VicoMenuState.Display) }
+                    // Registro (LogConfig): solo en compilaciones con BuildConfig.doLog, como en NanoVG.
+                    if (tk.glucodata.Log.doLog) {
+                        SettingNavButton("Registro") { onNavigateTo?.invoke(VicoMenuState.Logging) }
+                    }
+                }
 
-                    // 10. Recordatorios (pendiente)
-                    OutlinedButton(
-                        onClick  = { /* Pendiente M11 — recordatorios */ },
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Recordatorios") }
+                SettingDivider()
+
+                // ── Información ─────────────────────────────────────────────
+                SettingSectionLabel("Información")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SettingNavButton("Ayuda") {
+                        helpDialog = "Ayuda" to context.getString(tk.glucodata.R.string.settinghelp)
+                    }
+                    SettingNavButton("Introducción") {
+                        helpDialog = "Introducción" to context.getString(tk.glucodata.R.string.introhelp)
+                    }
+                    if (!advancedHelp.isNullOrEmpty()) {
+                        SettingNavButton("Avanzado") { helpDialog = "Avanzado" to advancedHelp }
+                    }
+                    SettingNavButton("Acerca de") { onNavigateTo?.invoke(VicoMenuState.About) }
                 }
 
                 SettingDivider()
 
                 // ── 15. Desactivar nuevo gráfico (Vico) ─────────────────────
                 SettingSectionLabel("Cambio de interfaz")
-                OutlinedButton(
-                    onClick  = {
-                        onDismiss()
-                        Applic.setUseVicoChart(false)
-                        activity?.recreate()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Volver al gráfico clásico (NanoVG)")
+                SettingNavButton("Volver al gráfico clásico (NanoVG)") {
+                    onDismiss()
+                    Applic.setUseVicoChart(false)
+                    activity?.recreate()
                 }
 
                 SettingDivider()
@@ -318,11 +326,24 @@ fun VicoSettingsScreen(
             }
         }
     }
+
+    helpDialog?.let { (t, h) -> VicoHtmlHelpDialog(t, h) { helpDialog = null } }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Primitivos de UI locales al fichero
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** Botón a todo el ancho con el texto siempre en una sola línea. */
+@Composable
+private fun SettingNavButton(text: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick  = onClick,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        VicoFitText(text)
+    }
+}
 
 @Composable
 private fun SettingSectionLabel(text: String) {

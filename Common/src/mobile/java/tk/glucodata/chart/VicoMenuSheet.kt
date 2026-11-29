@@ -24,6 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import tk.glucodata.ui.menus.VicoFitText
+
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -392,7 +394,7 @@ private fun ToggleButton(label: String, active: Boolean, modifier: Modifier = Mo
                 contentColor   = MaterialTheme.colorScheme.onPrimary,
             ),
         ) {
-            Text(label, maxLines = 2, style = MaterialTheme.typography.bodyMedium)
+            VicoFitText(label, style = MaterialTheme.typography.bodyMedium)
         }
     } else {
         OutlinedButton(
@@ -404,7 +406,7 @@ private fun ToggleButton(label: String, active: Boolean, modifier: Modifier = Mo
             ),
             border   = ButtonDefaults.outlinedButtonBorder(enabled = true),
         ) {
-            Text(label, maxLines = 2, style = MaterialTheme.typography.bodyMedium)
+            VicoFitText(label, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -422,7 +424,7 @@ private fun MenuButton(label: String, onClick: () -> Unit) {
             contentColor   = MaterialTheme.colorScheme.onPrimary,
         ),
     ) {
-        Text(label, maxLines = 2, style = MaterialTheme.typography.bodyMedium)
+        VicoFitText(label, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

@@ -69,6 +69,33 @@ fun VicoMenuHost(
         is VicoMenuState.Alarms ->
             VicoAlarmsDialog(onDismiss = { viewModel.show(VicoMenuState.Settings) })
 
+        is VicoMenuState.Reminders ->
+            VicoRemindersDialog(onDismiss = { viewModel.show(VicoMenuState.Settings) })
+
+        // ── Ajustes > Etiquetas numéricas / Pantalla ──────────────────────
+        is VicoMenuState.Labels ->
+            VicoLabelsDialog(onDismiss = { viewModel.show(VicoMenuState.Settings) })
+
+        is VicoMenuState.Display ->
+            VicoDisplayDialog(
+                onDismiss    = { viewModel.show(VicoMenuState.Settings) },
+                onNavigateTo = { viewModel.show(it) },
+            )
+
+        // ── Ajustes > Glucosa flotante / Registro ─────────────────────────
+        is VicoMenuState.Floating ->
+            VicoFloatingDialog(onDismiss = { viewModel.show(VicoMenuState.Settings) })
+
+        is VicoMenuState.Logging ->
+            VicoLogDialog(onDismiss = { viewModel.show(VicoMenuState.Settings) })
+
+        // ── Pantalla > Tema / Colores ─────────────────────────────────────
+        is VicoMenuState.Theme ->
+            VicoThemeDialog(onDismiss = { viewModel.show(VicoMenuState.Display) })
+
+        is VicoMenuState.Colors ->
+            VicoColorsDialog(onDismiss = { viewModel.show(VicoMenuState.Display) })
+
         // ── M6/Watch — Relojes y gadgets (COMPOSE NATIVO) ─────────────────
         is VicoMenuState.Watch ->
             VicoWatchDialog(

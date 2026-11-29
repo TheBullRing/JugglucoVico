@@ -246,12 +246,12 @@ fun VicoNightscoutUploaderDialog(onDismiss: () -> Unit) {
                     OutlinedButton(
                         onClick  = { NightPost.clearUploadData(context) },
                         modifier = Modifier.weight(1f),
-                    ) { Text("Reenviar datos") }
+                    ) { VicoFitText("Reenviar datos") }
 
                     OutlinedButton(
                         onClick  = { Natives.wakeuploader() },
                         modifier = Modifier.weight(1f),
-                    ) { Text("Enviar ahora") }
+                    ) { VicoFitText("Enviar ahora") }
                 }
 
                 Spacer(Modifier.height(8.dp))

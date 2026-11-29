@@ -181,7 +181,7 @@ fun VicoWearosDialog(onDismiss: () -> Unit) {
                             },
                             modifier = Modifier.padding(bottom = 12.dp),
                         ) {
-                            Text(stringResource(R.string.finddevices))
+                            VicoFitText(stringResource(R.string.finddevices))
                         }
                     }
                 } else {
@@ -190,7 +190,7 @@ fun VicoWearosDialog(onDismiss: () -> Unit) {
                             onClick  = { menuOpen = true },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(targets[selected].title())
+                            VicoFitText(targets[selected].title())
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             targets.forEachIndexed { i, t ->
@@ -239,7 +239,7 @@ fun VicoWearosDialog(onDismiss: () -> Unit) {
                             }
                         },
                     ) {
-                        Text(stringResource(R.string.helpname))
+                        VicoFitText(stringResource(R.string.helpname))
                     }
                     Spacer(Modifier.weight(1f))
                     if (targets.isNotEmpty() && selected >= 0 && selected < targets.size) {
@@ -249,10 +249,10 @@ fun VicoWearosDialog(onDismiss: () -> Unit) {
                                 if (WearosVicoBridge.defaultsNeedConfirm(targets[selected])) confirmDefaults = true
                                 else doDefaults()
                             },
-                        ) { Text(stringResource(R.string.defaults)) }
+                        ) { VicoFitText(stringResource(R.string.defaults)) }
                     }
                     Button(onClick = ::applyAndClose) {
-                        Text(stringResource(R.string.closename), fontWeight = FontWeight.Bold)
+                        VicoFitText(stringResource(R.string.closename), fontWeight = FontWeight.Bold)
                     }
                 }
             }

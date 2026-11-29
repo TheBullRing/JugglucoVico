@@ -37,7 +37,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -59,9 +64,16 @@ fun VicoAboutDialog(onDismiss: () -> Unit) {
     val context      = LocalContext.current
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
 
-    // Mismos datos que GlucoseCurve.doabout()
-    val aboutText = remember {
-        context.getString(tk.glucodata.R.string.about)
+    // Mismos datos que GlucoseCurve.doabout(). R.string.about es HTML (CDATA con
+    // <p>, <a>, <ul>…), así que se convierte a AnnotatedString (enlaces pulsables).
+    val linkColor = MaterialTheme.colorScheme.primary
+    val aboutText: AnnotatedString = remember(linkColor) {
+        AnnotatedString.fromHtml(
+            htmlString = context.getString(tk.glucodata.R.string.about),
+            linkStyles = TextLinkStyles(
+                style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
+            ),
+        )
     }
     val versionCode = remember { BuildConfig.VERSION_CODE.toString() }
     val versionName = remember { BuildConfig.VERSION_NAME }

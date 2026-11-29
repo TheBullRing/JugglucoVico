@@ -384,8 +384,8 @@ private void startdisplay() {
             () -> { if(curveRef != null) { act.lightBars(!getInvertColors()); Natives.makenumbers(); tk.glucodata.chart.NativeGraphDataRepository.notifyDataChanged(); curveRef.getnumcontrol(act); } },
             // ── onMeal — abre el diálogo Compose de comida simplificado ──────────
             () -> { if(menuViewModelRef[0] != null) menuViewModelRef[0].show(tk.glucodata.ui.menus.VicoMenuState.Meal.INSTANCE); },
-            // ── onIob — sigue delegando a Java (IOB.mkview) ──────────────────────
-            () -> { act.lightBars(!getInvertColors()); tk.glucodata.IOB.mkview(act); },
+            // ── onIob — diálogo Compose (VicoIobDialog); IOB.mkview solo como respaldo ──
+            () -> { if(menuViewModelRef[0] != null) menuViewModelRef[0].show(tk.glucodata.ui.menus.VicoMenuState.Iob.INSTANCE); else { act.lightBars(!getInvertColors()); tk.glucodata.IOB.mkview(act); } },
             // ── Acciones Java reales para los overlays que pasan por menuViewModel ─
             // onSensorJava: acción real de bluediag (llamada desde onJavaDelegate)
             () -> { act.lightBars(!getInvertColors()); tk.glucodata.bluediag.start(act); },

@@ -27,9 +27,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import tk.glucodata.Natives
+import tk.glucodata.VicoSensorBridge
 import tk.glucodata.chart.NativeGraphDataRepository
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -141,11 +143,11 @@ fun VicoBackupDialog(onDismiss: () -> Unit) {
                     OutlinedButton(
                         onClick = { selectedHost = -1; showAddHost = true },
                         modifier = Modifier.weight(1f),
-                    ) { Text("Añadir host") }
+                    ) { VicoFitText("Añadir host") }
                     OutlinedButton(
                         onClick = { showQrMenu = true },
                         modifier = Modifier.weight(1f),
-                    ) { Text("QR automático") }
+                    ) { VicoFitText("QR automático") }
                 }
             }
         },
@@ -295,77 +297,97 @@ private fun VicoBackupQrMenu(onDismiss: () -> Unit) {
  * Diálogo de información y control del sensor Bluetooth activo.
  *
  * Muestra número de serie, dirección, estado de conexión y opciones básicas.
- * Usa SensorBluetooth.mygatts() para obtener la lista de sensores activos.
+ * Los datos vienen de [VicoSensorBridge] (puente público en `tk.glucodata`), porque
+ * `SensorBluetooth.mygatts()` y los campos de `SuperGattCallback` son package-private
+ * y no son accesibles ni directamente ni por reflexión `getMethod`/`getField`.
  */
 @Composable
 fun VicoSensorDialog(onDismiss: () -> Unit) {
-    // Obtener la lista de sensores BLE activos via reflexión (sin acoplar Compose a Java BLE)
-    val gatts = remember {
-        try {
-            val cls = Class.forName("tk.glucodata.SensorBluetooth")
-            val m   = cls.getMethod("mygatts")
-            @Suppress("UNCHECKED_CAST")
-            (m.invoke(null) as? java.util.ArrayList<*>) ?: emptyList<Any>()
-        } catch (_: Throwable) { emptyList<Any>() }
+    // Refresco periódico: el estado de conexión y las lecturas cambian en vivo.
+    var gatts by remember { mutableStateOf(VicoSensorBridge.list()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            gatts = VicoSensorBridge.list()
+            kotlinx.coroutines.delay(1000)
+        }
     }
 
-    AlertDialog(
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+
+    // Dialog + Surface (en vez de AlertDialog, que limita el ancho a ~560dp y fuerza
+    // scroll interno): ocupa casi toda la pantalla como el resto de diálogos Vico.
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = { Text("Sensor Bluetooth", fontWeight = FontWeight.SemiBold) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(0.95f)
-                    .heightIn(max = 420.dp),
-            ) {
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            tonalElevation = 6.dp,
+            modifier = Modifier
+                .fillMaxWidth(0.96f)
+                .heightIn(max = screenHeight * 0.94f),
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("Sensor Bluetooth", style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 8.dp))
                 if (gatts.isEmpty()) {
                     Text("No hay sensores BLE activos.",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(vertical = 8.dp))
                 } else {
-                    LazyColumn(modifier = Modifier.weight(1f)) {
-                        items(gatts) { gatt ->
+                    LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
+                        items(gatts, key = { it.serial }) { gatt ->
                             VicoGattCard(gatt)
                         }
                     }
                 }
-                HorizontalDivider()
-                // Botón de inicio de escaneo BLE
-                Row(modifier = Modifier.padding(top = 6.dp)) {
+                HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     OutlinedButton(
-                        onClick = {
-                            try {
-                                val cls = Class.forName("tk.glucodata.SensorBluetooth")
-                                cls.getMethod("startscan").invoke(null)
-                            } catch (_: Throwable) {}
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Buscar sensores BLE") }
+                        onClick = { VicoSensorBridge.startScan() },
+                        modifier = Modifier.weight(1f),
+                    ) { VicoFitText("Buscar sensores BLE") }
+                    TextButton(onClick = onDismiss) { Text("Cerrar") }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Cerrar") }
-        },
-    )
+        }
+    }
 }
 
 @Composable
-private fun VicoGattCard(gatt: Any) {
-    val serial  = remember { safeField(gatt, "SerialNumber") as? String ?: "(desconocido)" }
-    val address = remember { safeField(gatt, "mActiveDeviceAddress") as? String ?: "" }
-    val status  = remember {
-        try {
-            val m = gatt.javaClass.getMethod("constatstatusstr")
-            m.invoke(gatt) as? String ?: ""
-        } catch (_: Throwable) { "" }
+private fun VicoGattCard(gatt: VicoSensorBridge.Info) {
+    val serial    = gatt.serial
+    val address   = gatt.address ?: ""
+    val status    = gatt.status ?: ""
+    val streaming = gatt.streaming
+    var confirmFinish by remember { mutableStateOf(false) }
+    // getsensortext() devuelve HTML (igual que Sensors.settext() → Html.fromHtml)
+    val sensorInfo = remember(gatt.sensorText) {
+        androidx.compose.ui.text.AnnotatedString.fromHtml(gatt.sensorText)
     }
-    val streaming = remember {
-        try {
-            val m = gatt.javaClass.getMethod("streamingEnabled")
-            m.invoke(gatt) as? Boolean ?: false
-        } catch (_: Throwable) { false }
+
+    if (confirmFinish) {
+        AlertDialog(
+            onDismissRequest = { confirmFinish = false },
+            title = { Text(serial) },
+            text  = { Text(androidx.compose.ui.res.stringResource(tk.glucodata.R.string.finishsensormessage)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmFinish = false
+                    VicoSensorBridge.finish(serial)
+                }) { Text(androidx.compose.ui.res.stringResource(tk.glucodata.R.string.ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmFinish = false }) {
+                    Text(androidx.compose.ui.res.stringResource(tk.glucodata.R.string.cancel))
+                }
+            },
+        )
     }
 
     Card(
@@ -376,40 +398,44 @@ private fun VicoGattCard(gatt: Any) {
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
             Text(serial, fontWeight = FontWeight.Medium)
-            if (address.isNotBlank())
-                Text("Dirección: $address", style = MaterialTheme.typography.bodySmall)
+            Text("Inicio: ${VicoSensorBridge.formatTime(gatt.startTime)}",
+                style = MaterialTheme.typography.bodySmall)
+            Text(if (address.isNotBlank()) "Dirección: $address" else "Dirección desconocida",
+                style = MaterialTheme.typography.bodySmall)
+            if (gatt.rssi < 0)
+                Text("Rssi = ${gatt.rssi}", style = MaterialTheme.typography.bodySmall)
             if (status.isNotBlank())
-                Text("Estado: $status", style = MaterialTheme.typography.bodySmall,
+                Text("Estado: $status  ${VicoSensorBridge.formatTime(gatt.connectChange0)} / ${VicoSensorBridge.formatTime(gatt.connectChange1)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!gatt.handshake.isNullOrBlank())
+                Text("${gatt.handshake}  ${VicoSensorBridge.formatTime(gatt.keyTime0)} / ${VicoSensorBridge.formatTime(gatt.keyTime1)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (gatt.glucoseTime0 != 0L || gatt.glucoseTime1 != 0L)
+                Text("Glucosa: ${VicoSensorBridge.formatTime(gatt.glucoseTime0)} / ${VicoSensorBridge.formatTime(gatt.glucoseTime1)}",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Streaming: ${if (streaming) "Activo" else "Inactivo"}",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (streaming) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (gatt.sensorText.isNotBlank())
+                Text(sensorInfo, style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                 OutlinedButton(
-                    onClick = {
-                        try { gatt.javaClass.getMethod("finishSensor").invoke(gatt) } catch (_: Throwable) {}
-                    },
+                    onClick = { confirmFinish = true },
                     modifier = Modifier.weight(1f),
                 ) { Text("Finalizar") }
                 OutlinedButton(
-                    onClick = {
-                        try {
-                            gatt.javaClass.getMethod("searchforDeviceAddress").invoke(gatt)
-                            gatt.javaClass.getMethod("close").invoke(gatt)
-                        } catch (_: Throwable) {}
-                    },
+                    onClick = { VicoSensorBridge.forget(serial) },
                     modifier = Modifier.weight(1f),
                 ) { Text("Olvidar") }
             }
         }
     }
 }
-
-private fun safeField(obj: Any, fieldName: String): Any? = try {
-    val f = obj.javaClass.getField(fieldName)
-    f.get(obj)
-} catch (_: Throwable) { null }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // VicoHistoryDialog — Historial / lista de datos

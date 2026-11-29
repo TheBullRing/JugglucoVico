@@ -57,11 +57,11 @@ import kotlin.math.min
 // Colores rediseñados: fondo neutro, franja objetivo sutil, grid muy tenue
 // ─────────────────────────────────────────────────────────────────────────────
 
-private val LC_COLOR_IN_RANGE    = Color(0xFF2ECC71)   // verde accesible: en rango
-private val LC_COLOR_WARNING     = Color(0xFFF39C12)   // naranja accesible: zona intermedia
-private val LC_COLOR_CRITICAL    = Color(0xFFE74C3C)   // rojo accesible: fuera de rango extremo
+private val LC_COLOR_IN_RANGE    get() = VicoPalette.inRange   // verde accesible: en rango
+private val LC_COLOR_WARNING     get() = VicoPalette.warning   // naranja accesible: zona intermedia
+private val LC_COLOR_CRITICAL    get() = VicoPalette.critical   // rojo accesible: fuera de rango extremo
 // Fondo: franja objetivo más visible ~12% alpha — suficiente para leerla sin saturar
-private val LC_COLOR_TARGET_BAND = Color(0x1E2ECC71)   // verde ~12% alpha
+private val LC_COLOR_TARGET_BAND get() = VicoPalette.inRange.copy(alpha = 0x1E / 255f)   // verde ~12% alpha
 // Grid 10–15% alpha neutro
 private val LC_COLOR_GRID        = Color(0x1A8E8E93)   // grid 10% alpha
 private val LC_COLOR_GRID_MAJOR  = Color(0x268E8E93)   // grid horas exactas 15% alpha
