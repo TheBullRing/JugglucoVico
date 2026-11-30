@@ -104,6 +104,11 @@ jobs:
               bash /workspace/juggluco-build-env/scripts/build.sh $VARIANT
             "
 
+      # The container runs as root; hand the cache back so actions/cache can save it.
+      - name: Fix Gradle cache ownership
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" ~/.gradle-ci
+
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
